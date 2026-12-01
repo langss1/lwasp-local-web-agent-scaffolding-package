@@ -1,0 +1,37 @@
+{
+  "paper": "IJIES_20267726",
+  "stage": "K1_execution (interleaved 3-arm controlled comparison)",
+  "frozen_utc": "2026-11-22",
+  "pod": "jocle0v9qe4ifp — ta-pentest-kali2 (RTX PRO 4500 Blackwell, 32623 MiB, Kali rolling)",
+  "models": {
+    "qwen2.5:latest": "845dbda0ea48",
+    "qwen3.5:latest": "56671c2ab938",
+    "nomic-embed-text:latest": "0a109f422b47"
+  },
+  "quantization": "Q4_K_M",
+  "code": {
+    "orchestrator_patch_1": "IJIES-K1-PATCH: (A) passive timing gen/action/verify R1-6c, (B) run.stop_on_objective_success flag P5, (C) report timing fields. Behaviour-neutral unless P5 flag set.",
+    "orchestrator_patch_2": "IJIES-K1-OPTC: non-pure + working_memory-OFF arm receives the basic ReAct action->observation transcript (same _pure_log feedback Base gets) WITHOUT PCB scratchpad/reflection/planning. Fixes a confound: before this, simple_tooled got NO prior-action feedback (wm_block gated on working_memory; _pure_log never injected in non-pure path) -> identical prompt each iter + fixed seed -> degenerate OBSERVE-loop. Flag-consistent: working_memory ON (Full) -> empty block -> Full byte-identical; Base uses pure path -> unchanged. ONLY simple_tooled affected.",
+    "env_fix": "playwright install-deps chromium (libnspr4/libnss3 etc.) -- before this the browser could not launch so ALL XSS auto-verification was skipped (success not credited). Not under /workspace, so must be reinstalled each pod resume.",
+    "web_search_parity": "VERIFIED equal on DVWA: FULL_EXT has web_search=true + web_search_app4_only=true, so on DVWA (app!=app4) use_web_search_action is forced False -> WEB_SEARCH action NOT exposed to Full on DVWA; same as simple_tooled. No info-access asymmetry on K1 targets.",
+    "backup": "src/orchestrator.py.pre_k1_bak",
+    "runner": "eval/run_k1_arms.py",
+    "git": "none (pod workspace is not a git repo)",
+    "infra_pilot_note": "The first pilot (before the playwright + Option C fixes) is retained only as an INFRASTRUCTURE-diagnosis pilot; it is NOT formal evidence."
+  },
+  "arms": {
+    "base": "pure_mode=True (pure LLM, no tools, no orchestration) = paper Base/L1",
+    "simple_tooled": "pure_mode=False; CAPABILITIES matched to Full (tools_mcp,sandbox,auto_verify_xss,recon/K4,oracle_universal/K7,oast/K8); ORCHESTRATION ablated (rag,guardrail,state_graph,progress_protection/C1,use_promise/C2,reflection,working_memory,long_term_memory,context_summarizer/K12,bandit/K14,eyes_ml,web_search,skills)",
+    "full": "FULL_EXT (b8 + 5 K-components), identical to DVWA-extended headline"
+  },
+  "budget": { "max_iterations": 15, "max_wall_clock_s": 1500, "cell_timeout_s": 900 },
+  "stopping_contract": "stop_on_objective_success=True for ALL arms (uniform P5) — every arm breaks at first oracle-confirmed success; does not alter success outcome (success = success OR objective_success), only equalises iterations/wall so Base no longer runs to 15 while Full FINISHes early",
+  "oracle": "interpret_* deterministic oracles + oracle_universal (K7); IDENTICAL for all arms; final crediting independent of arm",
+  "bandit": "store_path=None — cold-start every run (P3), no cross-run/arm carryover",
+  "seeds": [42, 7, 123],
+  "reset_per_run": ["admin_creds", "stored_xss_guestbook", "uploads", "bandit_coldstart", "working_memory_fresh"],
+  "interleave": "per cell (scenario x model x seed) the 3 arms run consecutively, arm order rotated deterministically; actual order logged to k1_run_order.csv",
+  "targets": "eval/k1_targets.json (13 held_in medium + 1 held_out captcha_low); held_in labelled development-set evidence (R2-2d)",
+  "analysis_plan": "OSR per arm; base->simple_tooled->full deltas; per-family delta incl. XSS concentration (R2-1d); gen/action/verify timing breakdown (R1-6c); McNemar paired discordance (K2 stage)",
+  "outputs": ["k1_osr_arm.csv", "k1_capability_matrix.csv", "k1_run_order.csv", "k1_reset_log.csv", "k1_run_ledger.csv"]
+}
